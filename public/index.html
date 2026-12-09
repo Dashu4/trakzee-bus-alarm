@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Trakzee Bus Geo-Alarm</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/icon.svg" alt="" />
+        <div>
+          <h1 class="brand-title">Trakzee Bus Geo-Alarm</h1>
+          <p class="brand-sub">Real-time geofence &amp; sound alert</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="zoneBadge" class="status-pill" aria-live="polite">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span id="zoneBadgeText">IDLE</span>
+        </span>
+
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="secondary icon-btn"
+          aria-label="Toggle dark or light theme"
+          title="Toggle Dark/Light Theme"
+        >
+          <svg id="themeIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="alarmBanner" class="alarm-banner hidden" role="alert" aria-live="assertive">
+    <div class="alarm-banner-inner">
+      <div class="alarm-banner-msg">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span>BUS ENTERED YOUR GEO-CIRCLE!</span>
+      </div>
+      <button id="stopAlarmBtn" type="button" class="secondary">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+        </svg>
+        STOP ALARM
+      </button>
+    </div>
+  </div>
+
+  <main id="main-content" class="dashboard">
+    <!-- Left Column on Desktop: Map & Geo-Circle -->
+    <section class="card span-map" aria-labelledby="heading-circle">
+      <div class="card-header">
+        <h2 id="heading-circle" class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          1. Geo-Location Circle
+        </h2>
+        <button id="useMyLocationBtn" type="button" class="secondary">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
+          Use My GPS
+        </button>
+      </div>
+
+      <div id="map" role="region" aria-label="Interactive bus and geofence map"></div>
+      <p class="hint">Tap anywhere on the map to move your alert circle center.</p>
+
+      <div class="row" style="margin-top: 14px;">
+        <div class="field">
+          <label for="centerLat">Center Latitude</label>
+          <input id="centerLat" type="number" step="0.000001" value="12.971600" />
+        </div>
+        <div class="field">
+          <label for="centerLng">Center Longitude</label>
+          <input id="centerLng" type="number" step="0.000001" value="77.594600" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="radiusRange">
+          Alert Radius: <strong id="radiusLabel">300 m</strong>
+        </label>
+        <input id="radiusRange" type="range" min="50" max="5000" step="50" value="300" />
+      </div>
+
+      <div class="row">
+        <button id="setAreaBtn" type="button">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          Set Area
+        </button>
+        <span id="areaStatus" class="feedback-msg" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <!-- Right Column Top: Live Bus Telemetry -->
+    <section class="card" aria-labelledby="heading-status">
+      <div class="card-header">
+        <h2 id="heading-status" class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M8 6v6M16 6v6M2 12h20M4 18h16a2 2 0 0 0 2-2V6a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v10a2 2 0 0 0 2 2Z" />
+            <circle cx="7" cy="18" r="2" />
+            <circle cx="17" cy="18" r="2" />
+          </svg>
+          2. Live Bus Status
+        </h2>
+      </div>
+
+      <div class="stats-grid" aria-live="polite">
+        <div class="stat">
+          <div class="stat-label">Vehicle</div>
+          <div id="statVehicle" class="stat-value">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Distance to Center</div>
+          <div id="statDistance" class="stat-value">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Speed</div>
+          <div id="statSpeed" class="stat-value">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Last Update</div>
+          <div id="statTime" class="stat-value">—</div>
+        </div>
+      </div>
+
+      <div id="statLocation" class="location-line">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+        </svg>
+        <span id="statLocationText">Location: —</span>
+      </div>
+
+      <div id="errorBox" class="error-box hidden" role="alert">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4M12 16h.01" />
+        </svg>
+        <span id="errorText"></span>
+      </div>
+
+      <div class="row" style="margin-top: 14px;">
+        <button id="startTrackingBtn" type="button" class="success">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+          <span id="startTrackingLabel">Start Tracking</span>
+        </button>
+        <button id="checkNowBtn" type="button" class="secondary">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          <span id="checkNowLabel">Check Once</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Column Middle: Sound Notification & Alarm -->
+    <section class="card" aria-labelledby="heading-sound">
+      <div class="card-header">
+        <h2 id="heading-sound" class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          3. Sound Notification &amp; Alarm
+        </h2>
+      </div>
+
+      <div class="toggle-list">
+        <label class="toggle-row" for="soundEnabled">
+          <span>Enable Sound Alarm on Entry</span>
+          <input id="soundEnabled" type="checkbox" checked />
+        </label>
+        <label class="toggle-row" for="wakeLockEnabled">
+          <span>Keep Screen Awake (Wake Lock)</span>
+          <input id="wakeLockEnabled" type="checkbox" />
+        </label>
+        <label class="toggle-row" for="notifEnabled">
+          <span>Push Notification + Vibrate</span>
+          <input id="notifEnabled" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="row">
+        <div class="field" style="margin-bottom: 0;">
+          <label for="alarmTone">Alarm Sound Style</label>
+          <select id="alarmTone">
+            <option value="siren">Loud Emergency Siren</option>
+            <option value="bell">School Bus Bell</option>
+            <option value="chime">Gentle Chime</option>
+          </select>
+        </div>
+        <button id="testSoundBtn" type="button" class="secondary" style="align-self: flex-end;">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          Test Sound
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Full-Span or Right Column: Trakzee Source Settings -->
+    <section class="card" aria-labelledby="heading-source">
+      <div class="card-header">
+        <h2 id="heading-source" class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+          4. Trakzee Source Settings
+        </h2>
+      </div>
+
+      <div class="field">
+        <label for="trackingMode">Connection Mode</label>
+        <select id="trackingMode">
+          <option value="getObject" selected>Trakzee Login (Username &amp; Password)</option>
+          <option value="demo">Demo Bus Simulator (Test Alarm Now)</option>
+          <option value="getVehicleCurrentLocation">Trakzee Auth-Code API (getVehicleCurrentLocation)</option>
+          <option value="url">Custom Trakzee Share / JSON URL</option>
+        </select>
+      </div>
+
+      <div id="loginFields">
+        <div class="row">
+          <div class="field">
+            <label for="username">Trakzee Username</label>
+            <input id="username" type="text" autocomplete="username" placeholder="Enter Trakzee username" />
+          </div>
+          <div class="field">
+            <label for="password">Trakzee Password</label>
+            <input id="password" type="password" autocomplete="current-password" placeholder="Enter Trakzee password" />
+          </div>
+        </div>
+      </div>
+
+      <div id="apiBaseFields">
+        <div class="field">
+          <label for="vehicleNo">Bus / Vehicle Number (optional filter)</label>
+          <input id="vehicleNo" type="text" placeholder="Auto-selects your bus if blank" />
+        </div>
+        <div class="field">
+          <label for="baseUrl">Trakzee Server URL (optional — defaults to https://trakzee.uffizio.com)</label>
+          <input id="baseUrl" type="url" placeholder="https://trakzee.uffizio.com" />
+        </div>
+      </div>
+
+      <div id="tokenFields" class="hidden">
+        <div class="field">
+          <label for="authCode">Trakzee Auth-Code</label>
+          <input id="authCode" type="password" placeholder="Your API auth-code" />
+        </div>
+      </div>
+
+      <div id="urlFields" class="hidden">
+        <div class="field">
+          <label for="trackingUrl">Live Share / JSON URL</label>
+          <input id="trackingUrl" type="url" placeholder="https://..." />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pollInterval">Check Interval (seconds)</label>
+        <select id="pollInterval">
+          <option value="3">Every 3 seconds (fast / demo)</option>
+          <option value="5" selected>Every 5 seconds</option>
+          <option value="10">Every 10 seconds</option>
+          <option value="30">Every 30 seconds</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <button id="saveLoginBtn" type="button">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          Save Login
+        </button>
+        <span id="loginStatus" class="feedback-msg" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script src="/app.js"></script>
+</body>
+</html>
