@@ -1,0 +1,12 @@
+{
+  "name": "trakzee-bus-alarm",
+  "version": "1.0.0",
+  "description": "PWA with Trakzee live-tracking proxy, geolocation circle geofence, and loud sound alarm",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/geofence.test.js"
+  },
+  "keywords": ["trakzee", "geofence", "bus-alarm", "pwa"],
+  "license": "MIT"
+}
